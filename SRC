@@ -1,0 +1,279 @@
+{
+  "name": "waste-mgmt-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "recharts": "^2.12.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.12",
+    "@types/react-dom": "^18.2.5",
+    "typescript": "^5.2.2",
+    "vite": "^4.4.9",
+    "@vitejs/plugin-react": "^4.0.4"
+  }
+}
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "useDefineForClassFields": true,
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "esModuleInterop": false,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "moduleResolution": "Node",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx"
+  },
+  "include": ["src"],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}
+{
+  "compilerOptions": {
+    "composite": true,
+    "module": "ESNext",
+    "moduleResolution": "Node"
+  },
+  "include": ["vite.config.ts"]
+}
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()]
+})
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Waste Mgmt Dashboard</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import App from './App'
+import './styles/index.css'
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)
+import React from 'react'
+import Dashboard from './Dashboard'
+
+export default function App() {
+  return (
+    <div>
+      <h1 style={{ textAlign: 'center' }}>AMER Waste Mgmt Dashboard</h1>
+      <Dashboard />
+    </div>
+  )
+}
+import React, { useState } from 'react'
+import WasteLogForm from './components/WasteLogForm'
+import RegionalDrilldown from './components/RegionalDrilldown'
+import CitySiteDrilldown from './components/CitySiteDrilldown'
+import ResourcesSaved from './components/ResourcesSaved'
+import TrendAnalysis from './components/TrendAnalysis'
+import { WasteEntry } from './types'
+
+export default function Dashboard() {
+  const [entries, setEntries] = useState<WasteEntry[]>([])
+  const [selectedCity, setSelectedCity] = useState<string | null>(null)
+
+  const addEntry = (entry: WasteEntry) => {
+    setEntries([...entries, entry])
+  }
+
+  return (
+    <div style={{ padding: '1rem' }}>
+      <WasteLogForm onAdd={addEntry} />
+      <RegionalDrilldown />
+      <CitySiteDrilldown onSelectCity={setSelectedCity} />
+      {selectedCity && (
+        <ResourcesSaved entries={entries.filter(e => e.city === selectedCity)} />
+      )}
+      <TrendAnalysis entries={entries} />
+    </div>
+  )
+}
+export interface WasteEntry {
+  id: string
+  city: string
+  site: string
+  type: string
+  amountKg: number
+  date: string
+}
+import React, { useState } from 'react'
+import { WasteEntry } from '../types'
+
+interface Props {
+  onAdd: (entry: WasteEntry) => void
+}
+
+const wasteTypes = [
+  "Cardboard","Mixed Paper","Shredding","Plastic","Metal","Glass",
+  "Organics","Bulbs & Ballasts","Batteries","Copper","Tonners",
+  "Scrap Metal","Construction & Demolition","Wood Skids",
+  "Hazardous","Recyclable","General","E-waste"
+]
+
+export default function WasteLogForm({ onAdd }: Props) {
+  const [city, setCity] = useState('')
+  const [site, setSite] = useState('')
+  const [type, setType] = useState(wasteTypes[0])
+  const [amount, setAmount] = useState('')
+  
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!city || !site || !amount) return
+    onAdd({
+      id: Date.now().toString(),
+      city,
+      site,
+      type,
+      amountKg: Number(amount),
+      date: new Date().toISOString()
+    })
+    setCity('')
+    setSite('')
+    setAmount('')
+  }
+
+  return (
+    <form onSubmit={handleSubmit} style={{ marginBottom: '1rem' }}>
+      <input placeholder="City" value={city} onChange={e => setCity(e.target.value)} />
+      <input placeholder="Site" value={site} onChange={e => setSite(e.target.value)} />
+      <select value={type} onChange={e => setType(e.target.value)}>
+        {wasteTypes.map(w => <option key={w}>{w}</option>)}
+      </select>
+      <input type="number" placeholder="Amount (kg)" value={amount} onChange={e => setAmount(e.target.value)} />
+      <button type="submit">Log Waste</button>
+    </form>
+  )
+}
+import React from 'react'
+
+export default function RegionalDrilldown() {
+  return (
+    <div style={{ margin: '1rem 0' }}>
+      <h2>Regional Drilldown: AMER</h2>
+      <p>Focus is only on AMER region (Americas).</p>
+    </div>
+  )
+}
+import React from 'react'
+
+interface Props {
+  onSelectCity: (city: string) => void
+}
+
+export default function CitySiteDrilldown({ onSelectCity }: Props) {
+  const cities = ["New York", "Chicago", "Dallas", "Miami", "Toronto"]
+
+  return (
+    <div style={{ margin: '1rem 0' }}>
+      <h2>City / Site Drilldown (AMER)</h2>
+      <ul>
+        {cities.map(c => (
+          <li key={c}>
+            <button onClick={() => onSelectCity(c)}>{c}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+import React from 'react'
+import { WasteEntry } from '../types'
+
+interface Props {
+  entries: WasteEntry[]
+}
+
+export default function ResourcesSaved({ entries }: Props) {
+  const totalKg = entries.reduce((sum, e) => sum + e.amountKg, 0)
+
+  const trees = Math.round(totalKg / 100)
+  const oil = Math.round(totalKg * 1.5)
+  const water = Math.round(totalKg * 5)
+  const landfill = Math.round(totalKg / 200)
+
+  return (
+    <div>
+      <h2>Resources Saved</h2>
+      <ul>
+        <li><img src="/images/trees.png" width="32" /> Trees: {trees}</li>
+        <li><img src="/images/oil.png" width="32" /> Oil (L): {oil}</li>
+        <li><img src="/images/water.png" width="32" /> Water (L): {water}</li>
+        <li><img src="/images/landfill.png" width="32" /> Landfill Space (m³): {landfill}</li>
+      </ul>
+    </div>
+  )
+}
+import React from 'react'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
+import { WasteEntry } from '../types'
+
+interface Props {
+  entries: WasteEntry[]
+}
+
+export default function TrendAnalysis({ entries }: Props) {
+  // group by year
+  const yearly = entries.reduce((acc: Record<string, number>, e) => {
+    const year = new Date(e.date).getFullYear().toString()
+    acc[year] = (acc[year] || 0) + e.amountKg
+    return acc
+  }, {})
+
+  const data = Object.entries(yearly).map(([year, kg]) => ({
+    year,
+    landfill: kg * 0.4,
+    recycled: kg * 0.6
+  }))
+
+  return (
+    <div>
+      <h2>AMER Trend Analysis</h2>
+      <LineChart width={600} height={300} data={data}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey="year" />
+        <YAxis />
+        <Tooltip />
+        <Legend />
+        <Line type="monotone" dataKey="landfill" stroke="#ff0000" />
+        <Line type="monotone" dataKey="recycled" stroke="#00aa00" />
+      </LineChart>
+    </div>
+  )
+}
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+button {
+  margin: 0.2rem;
+  padding: 0.4rem 0.8rem;
+}
